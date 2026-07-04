@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sharding-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - shard1
+      - shard2
+    environment:
+      SHARD1_HOST: shard1
+      SHARD1_PORT: 5432
+      SHARD1_USER: postgres
+      SHARD1_PASSWORD: postgres
+      SHARD1_DB: shard1
+
+      SHARD2_HOST: shard2
+      SHARD2_PORT: 5432
+      SHARD2_USER: postgres
+      SHARD2_PASSWORD: postgres
+      SHARD2_DB: shard2
+
+  shard1:
+    image: postgres:16
+    container_name: postgres-shard1
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shard1
+    volumes:
+      - shard1-data:/var/lib/postgresql/data
+      - ./migrations/shard1.sql:/docker-entrypoint-initdb.d/init.sql
+
+  shard2:
+    image: postgres:16
+    container_name: postgres-shard2
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shard2
+    volumes:
+      - shard2-data:/var/lib/postgresql/data
+      - ./migrations/shard2.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  shard1-data:
+  shard2-data:
